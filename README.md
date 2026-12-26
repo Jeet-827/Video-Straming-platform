@@ -188,20 +188,22 @@ stream-hlc/
 │   ├── controller/               # Route controllers (Auth, ImageKit, Video)
 │   ├── Middleware/               # JWT verification middleware
 │   ├── routes/
-│   │   ├── Auth.route.js         # /api/v1/auth/*
-│   │   └── VideoUploadAuth.route.js # /api/v1/upload/*
+│   │   ├── Auth.route.js             # /api/v1/auth/*
+│   │   ├── VideoUploadAuth.route.js  # /api/v1/upload/*
+│   │   └── VideoStream.route.js      # /api/v1/video/*
 │   ├── utils/
-│   ├── docker-compose.yml        # Redis 8 container setup
+│   ├── docker-compose.yml            # Redis 8 container setup
 │   ├── package.json
-│   └── server.js                 # Express entry point
+│   └── server.js                     # Express entry point
 └── client/
     ├── src/
-    │   ├── components/           # Header, Sidebar, VideoCard
-    │   ├── data/                 # Mock/sample video data
-    │   ├── pages/                # Home, Upload, Channel, Subscriptions
-    │   ├── store/                # Redux store & slices
-    │   ├── App.jsx               # Router & layout
+    │   ├── components/               # Header, Sidebar, VideoCard
+    │   ├── data/                     # Mock/sample video data
+    │   ├── pages/                    # Home, Upload, Channel, Subscriptions
+    │   ├── store/                    # Redux store & slices
+    │   ├── App.jsx                   # Router & layout
     │   └── main.jsx
+    ├── .env                          # Client env (VITE_BACKEND_URI)
     ├── package.json
     └── vite.config.js
 ```
@@ -216,6 +218,8 @@ stream-hlc/
 | `POST` | `/api/v1/auth/register` | Register a new user |
 | `POST` | `/api/v1/auth/login` | Authenticate user and issue JWT |
 | `GET` | `/api/v1/upload/uploadauth` | Get ImageKit upload signature, token, and expire timestamp |
+| `POST` | `/api/v1/upload/create` | Save uploaded video metadata to PostgreSQL (`videos` table) |
+| `GET` | `/api/v1/video/getvideos` | Fetch videos with cursor-based pagination (`cursorDate`, `cursorId`, `limit`) |
 
 ---
 
@@ -227,14 +231,23 @@ cd Backend
 docker compose up -d
 ```
 
-### 2. Configure Environment Variables (`Backend/.env`)
+### 2. Configure Environment Variables
+
+**`Backend/.env`**:
 ```env
 PORT=4000
 DBURI=postgresql://<user>:<password>@<host>:<port>/<database>
-JWT_SECRET=<your_jwt_secret>
+JWT_ACCESS_SECRET=<your_access_secret>
+JWT_REFRESH_SECRET=<your_refresh_secret>
 PUBLICKKEY=<imagekit_public_key>
 PRIVATEKEY=<imagekit_private_key>
 URLENDPOINT=<imagekit_url_endpoint>
+REDIS_URI=redis://localhost:6379
+```
+
+**`client/.env`**:
+```env
+VITE_BACKEND_URI=http://localhost:4000/api/v1
 ```
 
 ### 3. Install & Run Backend

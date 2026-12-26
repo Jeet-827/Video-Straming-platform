@@ -36,7 +36,6 @@ export default function Subscriptions() {
         </div>
       </section>
 
-      {/* Latest videos */}
       <section>
         <h2 className="font-semibold text-stone-700 mb-4">Latest videos</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">

@@ -5,6 +5,7 @@ import UploadRoute from "./routes/VideoUploadAuth.route.js";
 import { connect } from "./config/Postgresh.config.js";
 import {ConnnectRedish} from './config/Redis.config.js'
 import Authrouter from "./routes/Auth.route.js";
+import VideoRoute from './routes/VideoStream.route.js'
 dotenv.config();
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/api/v1/upload',UploadRoute)
 app.use('/api/v1/auth',Authrouter)
+app.use('/api/v1/video',VideoRoute)
 
 
 app.get("/", (req, res) => {

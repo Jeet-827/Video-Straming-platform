@@ -1,4 +1,6 @@
-const createVideo = async (req, res) => {
+import pool from "../config/Postgresh.config.js";
+
+export const createVideo = async (req, res) => {
     try {
         const {
             channel_id,
