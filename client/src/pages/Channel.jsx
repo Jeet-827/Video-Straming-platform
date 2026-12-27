@@ -17,18 +17,18 @@ export default function Channel() {
             </div>
 
             <div className="px-6 pb-6 bg-white border-b border-stone-200">
-                <div className="flex items-end gap-5 -mt-10">
-                    <div className="w-20 h-20 rounded-2xl bg-ember text-white flex items-center justify-center text-3xl font-bold border-4 border-white shadow-lg shrink-0">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 pt-4">
+                    <div className="-mt-14 relative z-10 w-24 h-24 rounded-2xl bg-ember text-white flex items-center justify-center text-3xl font-bold border-4 border-white shadow-lg shrink-0">
                         A
                     </div>
-                    <div className="pb-2 flex-1 min-w-0">
+                    <div className="flex-1 min-w-0">
                         <h1 className="text-xl font-bold font-heading text-stone-900">Alex Morgan</h1>
                         <p className="text-sm text-stone-500 mt-0.5">240K subscribers · 48 videos</p>
                         <p className="text-sm text-stone-500 mt-1 line-clamp-2">
                             Traveller, storyteller, and documentary filmmaker. I go somewhere new so you can too.
                         </p>
                     </div>
-                    <div className="pb-2 flex gap-2 shrink-0">
+                    <div className="flex gap-2 shrink-0 sm:pt-1">
                         <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-ember text-white text-sm font-semibold hover:bg-orange-600 transition">
                             <Bell size={15} /> Subscribe
                         </button>

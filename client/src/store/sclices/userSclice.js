@@ -21,5 +21,5 @@ const userSclice = createSlice({
 })
 
 
-const {setToken,setUserData} = userSclice.actions
+export const {setToken,setUserData} = userSclice.actions
 export default userSclice.reducer

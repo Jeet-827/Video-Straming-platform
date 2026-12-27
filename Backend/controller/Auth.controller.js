@@ -41,11 +41,20 @@ export const register = async (req, res) => {
     );
 
     const user = result.rows[0];
+    let channel = null;
 
-   
+    if (user) {
+      const createChannel = await pool.query(
+        `INSERT INTO channel (user_id, channel_name)
+         VALUES ($1, $2)
+         RETURNING *`,
+        [user.id, username]
+      );
+      channel = createChannel.rows[0];
+    }
+
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
-
 
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
@@ -59,7 +68,8 @@ export const register = async (req, res) => {
       success: true,
       message: "User registered successfully",
       accessToken,
-      user
+      user,
+   
     });
 
   } catch (error) {

@@ -7,11 +7,12 @@ import {
   Bookmark,
   PlaySquare,
   Settings,
+  User,
 } from "lucide-react";
 
 export default function Sidebar() {
   return (
-    <aside className="hidden md:flex flex-col w-52 shrink-0 sticky top-0 h-screen py-4 px-3 border-r border-gray-200 bg-white">
+    <aside className="hidden md:flex flex-col w-52 shrink-0 sticky top-16 h-[calc(100vh-4rem)] py-4 px-3 border-r border-gray-200 bg-white overflow-y-auto">
 
       {/* Navigation */}
       <nav className="flex flex-col gap-1">
@@ -20,10 +21,9 @@ export default function Sidebar() {
           to="/"
           end
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >
@@ -34,10 +34,9 @@ export default function Sidebar() {
         <NavLink
           to="/subscriptions"
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >
@@ -48,24 +47,33 @@ export default function Sidebar() {
         <NavLink
           to="/explore"
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >
           <Compass size={19} />
           Explore
         </NavLink>
-
+        <NavLink
+          to="/channel/1"
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
+            }`
+          }
+        >
+          <User size={19} />
+          Channel
+        </NavLink>
         <NavLink
           to="/library"
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >
@@ -76,10 +84,9 @@ export default function Sidebar() {
         <NavLink
           to="/your-videos"
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >
@@ -132,10 +139,9 @@ export default function Sidebar() {
         <NavLink
           to="/settings"
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
-              isActive
-                ? "bg-orange-100 text-orange-600 font-semibold"
-                : "text-gray-600 hover:bg-gray-100"
+            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive
+              ? "bg-orange-100 text-orange-600 font-semibold"
+              : "text-gray-600 hover:bg-gray-100"
             }`
           }
         >

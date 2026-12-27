@@ -3,7 +3,7 @@ import express from "express";
 import {
   register,
   login
-} from "../controller/Auth.contoller.js";
+} from "../controller/Auth.controller.js";
 
 const Authrouter = express.Router();
 
