@@ -1,0 +1,127 @@
+STREAM-HLC (EMBER) - PROJECT ISSUES LIST
+=========================================
+
+CRITICAL (breaks startup, build, or core flows)
+-----------------------------------------------
+
+2. Backend/controller/GetNewToken.controller.js (line 34)
+   Calls handleTokenError(res, error), which is not defined.
+   Throws ReferenceError on any invalid or expired token.
+
+3. client/src/App.jsx (line 12)
+   Imports genrateRefreshToken from "./api/api", which no longer exists.
+   Confirmed: npm run build fails with [MISSING_EXPORT].
+
+4. Backend/controller/Video.controller.js (line 23)
+   Queries "SELECT id FROM channels WHERE id = $1" (plural), while the
+   database schema and Auth.controller.js use "channel" (singular).
+
+5. client/src/pages/Upload.jsx (lines 139-146) vs Backend/controller/Video.controller.js (lines 5-11)
+   Payload mismatch:
+   - Frontend sends: { title, description, category, visibility, videoUrl, thumbnailUrl }
+   - Backend expects: { channel_id, title, description, thumbnail, video_url }
+   - Backend rejects with 400 (missing channel_id and video_url), and category/visibility are ignored.
+
+
+AUTH, TOKEN & SECURITY ISSUES
+-----------------------------
+6. Backend/controller/GetNewToken.controller.js (lines 23-26)
+   Generates a new refreshToken when checkRefreshTime < 5 * 60, but never
+   sets it with res.cookie(...). Also, the 5-minute window is shorter than
+   the client's 6-minute refresh interval, which can cause a refresh token
+   to expire between checks.
+
+7. Backend/routes/VideoUploadAuth.route.js (lines 3-8)
+   verifyToken is imported but not attached to GET /uploadauth or POST /create,
+   leaving both endpoints unauthenticated. Upload.jsx also does not send an
+   Authorization: Bearer <token> header.
+
+8. Backend/controller/Auth.controller.js (lines 46-73)
+   User + channel creation during register is not wrapped in a DB transaction
+   (if channel insert fails, an orphan users row remains). The created channel
+   is also not returned in the 201 JSON response.
+
+9. Backend/controller/Auth.controller.js (line 11)
+   No server-side email/password-length validation and no guard if req.body
+   is undefined. There is also no logout endpoint to clear the refreshToken cookie.
+
+10. Backend/controller/GetVideoS.controller.js (lines 18-33)
+    Uses SELECT * with no visibility/status filter (exposes private/unlisted
+    videos) and no JOIN to channel for creator name/avatar.
+
+11. Backend/controller/GetVideoS.controller.js (line 30)
+    Invalid cursorDate or cursorId triggers a PostgreSQL cast error (500)
+    instead of returning 400.
+
+12. Backend/controller/ImageKIt.Auth.controller.js (lines 8-11)
+    Returns 201 on a GET request and 501 ("Not Implemented") on errors,
+    leaking the raw error object to the client.
+
+
+DATABASE / CONFIG ISSUES
+------------------------
+13. Backend/config/Postgresh.config.js (lines 11-12)
+    Calls await pool.connect() on startup without calling client.release(),
+    leaking one pool connection.
+
+14. Backend/config/Redis.config.js (lines 3-15)
+    Does not import dotenv itself (depends on import order in server.js), and
+    client is never exported or used anywhere yet.
+
+15. client/src/.env
+    Stray .env file inside src/ (ignored by Vite; only client/.env is loaded)
+    with a trailing slash on VITE_BACKEND_URI.
+
+
+FRONTEND BUGS & MISSING WIRING
+------------------------------
+16. client/src/pages/Home.jsx, Subscriptions.jsx, Channel.jsx
+    Still render hardcoded mock data from client/src/data/videos.js instead of
+    calling GET /api/v1/video/getvideos.
+
+17. client/src/components/VideoCard.jsx
+    Expects mock fields (image, channel[0], views, time) and will crash on
+    real DB rows (thumbnail, channel_id, views_count, created_at).
+
+18. client/src/App.jsx (lines 18-20) & client/src/ProtectRoute.jsx (lines 11-26)
+    Both call genrateAccessToken(dispatch) on initial mount when opening a
+    protected route directly, sending duplicate refresh requests.
+
+19. client/src/pages/Auth.jsx (lines 58-65)
+    Does not fetch channel data (GetChannleData) after login/register. Also,
+    userData is not restored on page reload (only accessToken is refreshed).
+
+20. client/src/store/sclices/userSclice.js (line 5)
+    userData is initialized as [] (array) instead of null (single user object).
+
+21. client/src/App.jsx (lines 45-51) vs client/src/components/Sidebar.jsx
+    Sidebar links /explore, /library, /your-videos, and /settings have no
+    matching <Route> (and no 404/fallback route). Sidebar subscription items
+    are static divs with no navigation.
+
+22. client/src/pages/Channel.jsx
+    Ignores the :id param and shows hardcoded "Alex Morgan" data. Subscribe,
+    Share, and Tabs (Videos / About / Community) have no handlers.
+
+23. client/src/components/Header.jsx
+    Search bar, bell button, and hardcoded "JR" avatar have no handlers or
+    auth/user wiring.
+
+
+MINOR / NAMING & HYGIENE
+------------------------
+24. Consistent spelling typos in file/route/state names:
+    channle / mychannle, sclices, userSclice, chanleSclice, Postgresh,
+    ConnnectRedish, genrateAccessToken, GetAuthForUplaod, PUBLICKKEY.
+
+25. Redundant dotenv.config() calls in Backend/utils/token.js (line 3) and
+    Backend/config/imagekit.config.js (line 4).
+
+
+ALREADY FIXED EARLIER (for reference)
+-------------------------------------
+- Backend/Middleware/Auth.middleware.js (now returns 401 for expired/invalid JWTs)
+- Backend/controller/GetMyChanle.controller.js (now queries channel.user_id, returns 200/500)
+- Backend/routes/Chanle.Routes.js (removed unused :id param)
+- client/src/api/api.js (exported GetChannleData with Authorization header)
+- client/src/store/sclices/chanleSclice.js (ChannleData initialized to null)

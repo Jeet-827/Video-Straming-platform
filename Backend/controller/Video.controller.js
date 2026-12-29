@@ -5,12 +5,13 @@ export const createVideo = async (req, res) => {
         const {
             channel_id,
             title,
-            description,
-            thumbnail,
-            video_url
+            description = "",
+            thumbnail = "",
+            video_url,
+            duration = 0,
+            visibility = "public"
         } = req.body;
 
-     
         if (!channel_id || !title || !video_url) {
             return res.status(400).json({
                 success: false,
@@ -18,32 +19,45 @@ export const createVideo = async (req, res) => {
             });
         }
 
-    
+
         const channel = await pool.query(
-            'SELECT id FROM channels WHERE id = $1',
+            "SELECT id FROM channel WHERE id = $1",
             [channel_id]
         );
 
-        if (channel.rowCount === 0) {
+        if (channel.rows.length === 0) {
             return res.status(404).json({
                 success: false,
-                message: "Channel does not exist"
+                message: "Channel not found"
             });
         }
 
 
-        const insertData = await pool.query(
+        const cleanUrl = video_url.trim().replace(/\/+$/, "");
+        const hlsVideoUrl = cleanUrl.includes("/ik-master.m3u8")
+            ? cleanUrl
+            : `${cleanUrl}/ik-master.m3u8?tr=sr-360_480_720_1080`;
+
+        const result = await pool.query(
             `INSERT INTO videos 
-            (channel_id, title, description, thumbnail, video_url)
-            VALUES ($1, $2, $3, $4, $5)
+            (channel_id, title, description, thumbnail, video_url, duration, visibility)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING *`,
-            [channel_id, title, description, thumbnail, video_url]
+            [
+                channel_id,
+                title,
+                description,
+                thumbnail,
+                hlsVideoUrl,
+                Number(duration) || 0,
+                visibility
+            ]
         );
 
         return res.status(201).json({
             success: true,
             message: "Video created successfully",
-            data: insertData.rows[0]
+            data: result.rows[0]
         });
 
     } catch (error) {
@@ -55,3 +69,4 @@ export const createVideo = async (req, res) => {
         });
     }
 };
+

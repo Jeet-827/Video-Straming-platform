@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Header from "./components/Header";
@@ -9,12 +9,12 @@ import Channel from "./pages/Channel";
 import Subscriptions from "./pages/Subscriptions";
 import Auth from "./pages/Auth";
 import ProtectRoute from "./ProtectRoute";
-import { genrateAccessToken, genrateRefreshToken } from "./api/api";
-
+import { genrateAccessToken, GetChannleData } from "./api/api";
+import MyChannleVideo from "./components/MyChannleVideo";
 export default function App() {
   const dispatch = useDispatch();
   const accessToken = useSelector((state) => state.userReducer.accessToken);
-
+  // const ChannleData = useSelector((state) => state.channleReducer.ChannleData)
   useEffect(() => {
     genrateAccessToken(dispatch);
   }, [dispatch]);
@@ -34,6 +34,14 @@ export default function App() {
     };
   }, [accessToken, dispatch]);
 
+
+  useEffect(() => {
+    if (!accessToken) return;
+    GetChannleData(accessToken, dispatch);
+
+  }, [accessToken, dispatch]);
+
+
   return (
     <div className="flex flex-col min-h-screen bg-ember-bg">
       <Header />
@@ -46,10 +54,16 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/upload" element={<ProtectRoute><Upload /></ProtectRoute>} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/channel/:id" element={<ProtectRoute><Channel /></ProtectRoute>} />
+            <Route path="/channel/:id" element={<ProtectRoute><Channel /></ProtectRoute>}>
+              <Route index element={<Navigate to="videos" replace />} />
+              <Route path="videos" element={<MyChannleVideo />} />
+              <Route path="about" element={<div className="text-sm text-stone-500">About this channel.</div>} />
+              <Route path="community" element={<div className="text-sm text-stone-500">No community posts yet.</div>} />
+            </Route>
             <Route path="/subscriptions" element={<Subscriptions />} />
           </Routes>
         </main>
+
       </div>
     </div>
   );

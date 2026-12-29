@@ -12,6 +12,7 @@ import {
   Clapperboard,
   X,
 } from "lucide-react";
+import { useSelector } from "react-redux";
 
 const BACKEND_URI =
   import.meta.env.VITE_BACKEND_URI || "http://localhost:4000/api/v1";
@@ -31,6 +32,7 @@ function Upload() {
   const abortRef = useRef(null);
 
   const [video, setVideo] = useState(null);
+  const [videoDuration, setVideoDuration] = useState(0);
   const [thumbnail, setThumbnail] = useState("");
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const [title, setTitle] = useState("");
@@ -42,8 +44,8 @@ function Upload() {
   const [uploading, setUploading] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [thumbnailProgress, setThumbnailProgress] = useState(0);
-
-
+  const channel = useSelector((state) => state.channleReducer.ChannleData)
+  const channel_id = channel?.id
   useEffect(() => {
     return () => {
       if (thumbnail) URL.revokeObjectURL(thumbnail);
@@ -64,7 +66,23 @@ function Upload() {
 
     setVideo(file);
     setVideoProgress(0);
+    setVideoDuration(0);
     setMessage("");
+
+    const tempUrl = URL.createObjectURL(file);
+    const tempVideo = document.createElement("video");
+    tempVideo.preload = "metadata";
+    
+    tempVideo.onloadedmetadata = () => {
+      if (Number.isFinite(tempVideo.duration)) {
+        setVideoDuration(Math.round(tempVideo.duration));
+      }
+      URL.revokeObjectURL(tempUrl);
+    };
+    tempVideo.onerror = () => {
+      URL.revokeObjectURL(tempUrl);
+    };
+    tempVideo.src = tempUrl;
   };
 
   const handleThumbnail = (file) => {
@@ -98,6 +116,7 @@ function Upload() {
   };
 
   const validate = () => {
+    if (!channel_id) return "Channel not loaded yet. Please wait or log in again.";
     if (!video) return "Please select a video.";
     if (!title.trim()) return "Please enter a video title.";
     if (!category) return "Please select a category.";
@@ -137,12 +156,14 @@ function Upload() {
 
       setMessage("Saving video...");
       await axios.post(`${BACKEND_URI}/upload/create`, {
+        channel_id,
         title: title.trim(),
         description,
         category,
         visibility: visibility.toLowerCase(),
-        videoUrl: videoRes.url,
-        thumbnailUrl,
+        video_url: videoRes.url,
+        thumbnail: thumbnailUrl || "",
+        duration: videoDuration,
       });
 
       setMessage("Upload successful!");
@@ -188,11 +209,10 @@ function Upload() {
               setDragging(false);
               handleVideo(e.dataTransfer.files[0]);
             }}
-            className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition ${
-              dragging
-                ? "border-ember bg-orange-50"
-                : "border-orange-200 bg-white hover:border-ember/60"
-            }`}
+            className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition ${dragging
+              ? "border-ember bg-orange-50"
+              : "border-orange-200 bg-white hover:border-ember/60"
+              }`}
           >
             <div className="flex justify-center mb-4">
               <div className="bg-orange-50 text-ember p-4 rounded-2xl">
@@ -411,11 +431,10 @@ function Upload() {
               ].map(([name, Icon, detail]) => (
                 <label
                   key={name}
-                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition ${
-                    visibility === name
-                      ? "border-ember bg-orange-50/60"
-                      : "border-stone-200 hover:bg-stone-50"
-                  }`}
+                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition ${visibility === name
+                    ? "border-ember bg-orange-50/60"
+                    : "border-stone-200 hover:bg-stone-50"
+                    }`}
                 >
                   <input
                     type="radio"

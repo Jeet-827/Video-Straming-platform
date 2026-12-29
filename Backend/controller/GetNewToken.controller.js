@@ -25,13 +25,11 @@ export const getNewAccessToken = async (req, res) => {
             email: decoded.email
         };
 
-      
+
         const accessToken = generateAccessToken(payload);
 
 
-        const checkRefreshTime =
-            decoded.exp - Math.floor(Date.now() / 1000);
-
+        const checkRefreshTime = decoded.exp - Math.floor(Date.now() / 1000);
         if (checkRefreshTime < 5 * 60) {
 
             const newRefreshToken = generateRefreshToken(payload);
