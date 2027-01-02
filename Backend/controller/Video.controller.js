@@ -21,7 +21,7 @@ export const createVideo = async (req, res) => {
 
 
         const channel = await pool.query(
-            "SELECT id FROM channel WHERE id = $1",
+            "SELECT id, user_id FROM channel WHERE id = $1",
             [channel_id]
         );
 
@@ -29,6 +29,13 @@ export const createVideo = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Channel not found"
+            });
+        }
+
+        if (req.user?.id && channel.rows[0].user_id !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: "You do not have permission to upload to this channel"
             });
         }
 

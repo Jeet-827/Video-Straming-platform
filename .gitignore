@@ -36,3 +36,18 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Python & AI Service
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Local backup folders
+Backend copy/
+

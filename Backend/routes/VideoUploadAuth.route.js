@@ -4,8 +4,8 @@ import { verifyToken } from '../Middleware/Auth.middleware.js'
 import { Router } from 'express'
 const UploadRoute = Router()
 
-UploadRoute.get('/uploadauth',GetAuthForUplaod)
-UploadRoute.post('/create', createVideo)
+UploadRoute.get('/uploadauth', verifyToken, GetAuthForUplaod)
+UploadRoute.post('/create', verifyToken, createVideo)
 
 
 export default UploadRoute

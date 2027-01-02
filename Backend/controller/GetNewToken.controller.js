@@ -30,7 +30,7 @@ export const getNewAccessToken = async (req, res) => {
 
 
         const checkRefreshTime = decoded.exp - Math.floor(Date.now() / 1000);
-        if (checkRefreshTime < 5 * 60) {
+        if (checkRefreshTime < 15 * 60) {
 
             const newRefreshToken = generateRefreshToken(payload);
 
@@ -49,6 +49,21 @@ export const getNewAccessToken = async (req, res) => {
         });
 
     } catch (error) {
-        return handleTokenError(res, error);
+        if (
+            error.name === "TokenExpiredError" ||
+            error.name === "JsonWebTokenError" ||
+            error.name === "NotBeforeError"
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired refresh token"
+            });
+        }
+
+        console.error("Refresh Token Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
     }
 };

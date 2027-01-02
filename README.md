@@ -1,6 +1,6 @@
 # Ember (`stream-hlc`)
 
-A full-stack video streaming and sharing platform built with **React 19 + Vite + Tailwind CSS v4** on the frontend and **Node.js + Express 5 + PostgreSQL + Redis + ImageKit** on the backend.
+A full-stack video streaming and sharing platform built with **React 19 + Vite + Tailwind CSS v4** on the frontend, **Node.js + Express 5 + PostgreSQL + Redis + ImageKit** on the backend, and a **TensorFlow / Keras** multi-branch recommendation model in **`Ai-Service/`**.
 
 ---
 
@@ -8,10 +8,11 @@ A full-stack video streaming and sharing platform built with **React 19 + Vite +
 
 - **Authentication & Persistent Login**: Register/login with `bcrypt` password hashing, JWT access tokens (`7m`), and HTTP-only refresh token cookies (`7h`) with automatic sliding renewal.
 - **Auto Channel Creation**: Registering a new user automatically creates their channel in PostgreSQL (`channel` table).
-- **Direct Video & Thumbnail Upload**: Client uploads videos and thumbnails directly to ImageKit using signed server auth tokens, measures video duration client-side, and saves metadata in PostgreSQL.
+- **Direct Video & Thumbnail Upload**: Authenticated clients upload videos and thumbnails directly to ImageKit using signed server auth tokens, verify channel ownership, measure video duration client-side, and save metadata in PostgreSQL.
 - **Adaptive Bitrate HLS Streaming**: Backend appends `/ik-master.m3u8?tr=sr-360_480_720_1080` to uploaded ImageKit video URLs for multi-resolution streaming (`360p`, `480p`, `720p`, `1080p`).
 - **Channel Page & Nested Tabs**: Protected channel view (`/channel/:id`) with banner, profile avatar, subscriber/video counts, and nested tabs (`videos`, `about`, `community`).
 - **Pagination**: Cursor-based pagination for the global video feed (`cursorDate`, `cursorId`, `limit`) and page/limit pagination for channel videos.
+- **AI Video Recommendation (`Ai-Service`)**: 3-branch TensorFlow/Keras neural recommender (`Numeric Dense` + `Text LSTM` + `Watch History GRU`) trained chronologically on interaction logs to predict recommendation probability.
 
 ---
 
@@ -21,6 +22,7 @@ A full-stack video streaming and sharing platform built with **React 19 + Vite +
 |---|---|
 | **Frontend** | React 19, Vite, Tailwind CSS v4, React Router v7, Redux Toolkit, Axios, Lucide Icons, `@imagekit/react` |
 | **Backend** | Node.js (ESM), Express 5, `pg` (PostgreSQL), `redis` v6, `cookie-parser`, `jsonwebtoken`, `bcrypt`, `imagekit`, `dotenv` |
+| **AI Service** | Python 3.12, TensorFlow / Keras, `scikit-learn`, `pandas`, `NumPy`, `matplotlib`, `seaborn` |
 | **Database & Cache** | PostgreSQL (Supabase), Redis 8 (Docker Compose) |
 | **Media Storage & HLS CDN** | ImageKit |
 
@@ -45,7 +47,32 @@ flowchart LR
     API -- "SQL Queries\n(Postgresh.config.js)" --> PG
     API -- "Redis Client\n(Redis.config.js)" --> Redis
     API -- "Auth Signature\n(imagekit.config.js)" --> IK
+    AI["AI Service\n(Ai-Service/Model/VideoModel.ipynb)"] -. "Trains on interaction data\n(TensorFlow / Keras)" .- PG
 ```
+
+---
+
+## AI Recommendation Service (`Ai-Service/`)
+
+The recommendation model in `Ai-Service/Model/VideoModel.ipynb` predicts the probability that a user will engage positively with a candidate video using a **3-branch Keras Functional model** trained on chronological watch splits (`80%` train / `20%` test, `shuffle=False`):
+
+```mermaid
+flowchart LR
+    N["Numeric Features (13)\n(log1p counts + StandardScaler)"] --> ND["Dense 64 → 32 → 16"]
+    T["Title + Category Text\n(TextVectorization, len 20)"] --> TE["Embedding (8) + L2\n→ LSTM (16)"]
+    H["Past Watch Sequence\n(Last 20 video IDs, pre-padded)"] --> HE["Embedding (8) + L2\n→ GRU (16)"]
+    ND --> C["Concatenate"]
+    TE --> C
+    HE --> C
+    C --> D["Dense 64 (L2) → Dropout 0.3\n→ Dense 32 → Sigmoid"]
+```
+
+- **Target label**: `(watch_fraction >= 0.6) | ((liked == 1) & (watch_fraction >= 0.3))` (`watch_fraction` is excluded from model inputs to prevent target leakage).
+- **Preprocessing**: `np.log1p` on skewed count features (`views_count`, `likes_count`, `comments_count`, `shares`, `channel_subscriber_count`) followed by `StandardScaler`, `TextVectorization` adapted strictly on `train_df`, and chronological per-user past watch history mapped from `train_df` `video_id`s.
+- **Training & Evaluation** (`EarlyStopping` on `val_loss`, `patience=3`, `batch_size=256`):
+  - **Test Loss**: `0.4269`
+  - **Test Accuracy**: `0.7993`
+  - **Test AUC**: `0.8165`
 
 ### Auth & Sliding Token Refresh Flow
 
@@ -214,6 +241,12 @@ erDiagram
 
 ```text
 stream-hlc/
+├── Ai-Service/
+│   ├── Model/
+│   │   ├── VideoModel.ipynb                           # 3-branch Keras recommendation notebook
+│   │   └── video_recommendation_dataset_cleaned.csv   # Interaction dataset (80k rows)
+│   ├── video_model_artifacts/                         # Saved model & scaler artifacts
+│   └── requirements.txt                               # Python ML dependencies
 ├── Backend/
 │   ├── config/
 │   │   ├── Postgresh.config.js          # PostgreSQL Pool connection
@@ -281,8 +314,8 @@ stream-hlc/
 | `GET` | `/api/v1/token/accesstoken` | Cookie | Issue a new access token (rotates refresh cookie if near expiry) |
 | `GET` | `/api/v1/channle/mychannle` | Bearer | Get the logged-in user's channel |
 | `GET` | `/api/v1/channle/myvideos/:channel_id` | Bearer | Get paginated videos for a channel (`page`, `limit`) |
-| `GET` | `/api/v1/upload/uploadauth` | No | Get ImageKit upload signature, token, expire, and publicKey |
-| `POST` | `/api/v1/upload/create` | No | Save uploaded video metadata with HLS streaming URL |
+| `GET` | `/api/v1/upload/uploadauth` | Bearer | Get ImageKit upload signature, token, expire, and publicKey |
+| `POST` | `/api/v1/upload/create` | Bearer | Save uploaded video metadata with HLS streaming URL (verifies channel owner) |
 | `GET` | `/api/v1/video/getvideos` | No | Get videos with cursor-based pagination (`cursorDate`, `cursorId`, `limit`) |
 
 ---
@@ -327,6 +360,18 @@ cd client
 npm install
 npm run dev
 ```
+
+### 5. Set Up AI Service (`Ai-Service`)
+```bash
+cd Ai-Service
+python -m venv venv
+# Windows PowerShell:
+.\venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source venv/bin/activate
+pip install -r requirements.txt
+```
+Open `Ai-Service/Model/VideoModel.ipynb` in Jupyter or VS Code and select the `Ai-Service/venv` kernel to run training/evaluation.
 
 - Frontend runs on `http://localhost:5173`
 - Backend runs on `http://localhost:4000`

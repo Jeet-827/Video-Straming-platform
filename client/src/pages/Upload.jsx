@@ -45,6 +45,7 @@ function Upload() {
   const [videoProgress, setVideoProgress] = useState(0);
   const [thumbnailProgress, setThumbnailProgress] = useState(0);
   const channel = useSelector((state) => state.channleReducer.ChannleData)
+  const accessToken = useSelector((state) => state.userReducer.accessToken)
   const channel_id = channel?.id
   useEffect(() => {
     return () => {
@@ -100,7 +101,11 @@ function Upload() {
   };
 
   const getUploadAuth = async () => {
-    const res = await axios.get(`${BACKEND_URI}/upload/uploadauth`);
+    const res = await axios.get(`${BACKEND_URI}/upload/uploadauth`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
     return res.data;
   };
 
@@ -116,6 +121,7 @@ function Upload() {
   };
 
   const validate = () => {
+    if (!accessToken) return "Please sign in to upload a video.";
     if (!channel_id) return "Channel not loaded yet. Please wait or log in again.";
     if (!video) return "Please select a video.";
     if (!title.trim()) return "Please enter a video title.";
@@ -155,16 +161,24 @@ function Upload() {
       }
 
       setMessage("Saving video...");
-      await axios.post(`${BACKEND_URI}/upload/create`, {
-        channel_id,
-        title: title.trim(),
-        description,
-        category,
-        visibility: visibility.toLowerCase(),
-        video_url: videoRes.url,
-        thumbnail: thumbnailUrl || "",
-        duration: videoDuration,
-      });
+      await axios.post(
+        `${BACKEND_URI}/upload/create`,
+        {
+          channel_id,
+          title: title.trim(),
+          description,
+          category,
+          visibility: visibility.toLowerCase(),
+          video_url: videoRes.url,
+          thumbnail: thumbnailUrl || "",
+          duration: videoDuration,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
 
       setMessage("Upload successful!");
     } catch (err) {

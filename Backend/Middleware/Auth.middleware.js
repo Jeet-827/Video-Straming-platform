@@ -28,6 +28,16 @@ export const verifyToken = async (req, res, next) => {
     next();
 
   } catch (error) {
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError" ||
+      error.name === "NotBeforeError"
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired access token"
+      });
+    }
 
     return res.status(500).json({
       success: false,
